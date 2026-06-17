@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindScan AI — Evaluación Emocional</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <style>
+    /* ─── TOKENS ─────────────────────────────────────────── */
+    :root {
+      --ink:       #0f1117;
+      --ink-2:     #2a2d38;
+      --ink-3:     #6b7080;
+      --paper:     #f7f6f3;
+      --card:      #ffffff;
+      --border:    #e4e3df;
+      --accent:    #5b5ef4;      /* periwinkle-violet */
+      --accent-2:  #a78bfa;      /* soft violet */
+      --ok:        #22c55e;
+      --warn:      #f59e0b;
+      --danger:    #ef4444;
+      --r: 16px;
+      --shadow: 0 2px 16px rgba(0,0,0,.07);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100dvh;
+    }
+
+    /* ─── LAYOUT ─────────────────────────────────────────── */
+    .shell {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 20px 80px;
+    }
+
+    /* ─── TYPOGRAPHY ─────────────────────────────────────── */
+    .display {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 6vw, 3rem);
+      line-height: 1.1;
+      letter-spacing: -.02em;
+    }
+    .display em { font-style: italic; color: var(--accent); }
+    h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.5rem;
+      line-height: 1.2;
+      margin-bottom: .5rem;
+    }
+    h3 {
+      font-size: .85rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: .75rem;
+    }
+    p { line-height: 1.65; color: var(--ink-2); }
+    small { font-size: .8rem; color: var(--ink-3); }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* ─── SCREENS ────────────────────────────────────────── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ─── HEADER ─────────────────────────────────────────── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0 24px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-mark {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: grid; place-items: center;
+    }
+    .logo-mark svg { width: 20px; height: 20px; }
+    .logo-text {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.15rem;
+    }
+    .step-pill {
+      font-size: .75rem;
+      font-weight: 500;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 4px 12px;
+      border-radius: 999px;
+      display: none;
+    }
+    .step-pill.visible { display: block; }
+
+    /* ─── HERO ───────────────────────────────────────────── */
+    .hero {
+      padding: 40px 0 32px;
+      position: relative;
+    }
+    .hero-eyebrow {
+      font-size: .78rem;
+      font-weight: 500;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+    .hero p {
+      margin-top: 16px;
+      font-size: 1.05rem;
+      max-width: 52ch;
+    }
+    .hero-art {
+      position: absolute;
+      right: -20px; top: 20px;
+      width: 120px; opacity: .06;
+      pointer-events: none;
+    }
+
+    /* ─── CARDS ─────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    /* ─── BUTTONS ─────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: var(--r);
+      font-family: 'Inter', sans-serif;
+      font-size: .9rem;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      transition: all .18s ease;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #4a4dd8; transform: translateY(-1px); }
+    .btn-outline {
+      background: transparent;
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-lg { padding: 15px 32px; font-size: 1rem; width: 100%; justify-content: center; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    /* ─── CAMERA MODULE ──────────────────────────────────── */
+    .cam-wrap {
+      position: relative;
+      background: var(--ink);
+      border-radius: 12px;
+      overflow: hidden;
+      aspect-ratio: 4/3;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto 16px;
+    }
+    #videoEl {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: scaleX(-1);
+    }
+    #overlayCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: scaleX(-1);
+    }
+    .cam-badge {
+      position: absolute;
+      bottom: 12px; left: 12px;
+      background: rgba(0,0,0,.65);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: .78rem;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .cam-rec {
+      position: absolute;
+      top: 12px; right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .cam-rec.live { opacity: 1; }
+    .cam-rec .dot {
+      width: 7px; height: 7px;
+      background: #ef4444;
+      border-radius: 50%;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: .3; }
+    }
+
+    /* ─── EMOTION BAR ────────────────────────────────────── */
+    .emo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .emo-row { display: flex; flex-direction: column; gap: 3px; }
+    .emo-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: .75rem;
+      font-weight: 500;
+    }
+    .emo-bar-track {
+      height: 5px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .emo-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width .4s ease;
+    }
+
+    /* ─── QUESTIONNAIRE ──────────────────────────────────── */
+    .q-block {
+      margin-bottom: 28px;
+    }
+    .q-text {
+      font-size: 1.05rem;
+      font-weight: 400;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      color: var(--ink);
+    }
+    .q-sub {
+      font-size: .82rem;
+      color: var(--ink-3);
+      margin-top: -10px;
+      margin-bottom: 12px;
+    }
+    .scale-wrap {
+      display: flex;
+      gap: 8px;
+    }
+    .scale-btn {
+      flex: 1;
+      padding: 10px 4px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: transparent;
+      font-size: .85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--ink-3);
+    }
+    .scale-btn:hover { border-color: var(--accent-2); color: var(--ink); }
+    .scale-btn.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .scale-btn .scale-emoji { font-size: 1.3rem; }
+    .scale-btn .scale-num { font-size: .7rem; font-family: 'JetBrains Mono', monospace; }
+
+    /* progress bar */
+    .progress-track {
+      height: 3px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 32px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width .4s ease;
+    }
+
+    /* ─── RESULTS ────────────────────────────────────────── */
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+    .risk-badge.low    { background: #dcfce7; color: #16a34a; }
+    .risk-badge.medium { background: #fef9c3; color: #b45309; }
+    .risk-badge.high   { background: #fee2e2; color: #dc2626; }
+
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 0 8px;
+    }
+    canvas#gaugeCanvas {
+      max-width: 260px;
+      width: 100%;
+    }
+    .gauge-score {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.8rem;
+      color: var(--ink);
+      margin-top: -12px;
+    }
+    .gauge-label { font-size: .82rem; color: var(--ink-3); margin-top: 2px; }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .metric-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .metric-card .m-label { font-size: .72rem; color: var(--ink-3); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+    .metric-card .m-val {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.6rem;
+      color: var(--ink);
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    .rec-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .rec-list li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px;
+      background: var(--paper);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: .9rem;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+    .rec-list li .rec-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 1px; }
+
+    .disclaimer {
+      font-size: .78rem;
+      color: var(--ink-3);
+      line-height: 1.55;
+      padding: 14px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 16px;
+    }
+
+    /* ─── TIMELINE (emotion history) ────────────────────── */
+    .timeline-wrap {
+      height: 60px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 12px;
+      padding: 8px;
+    }
+    canvas#timelineCanvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ─── MISC ───────────────────────────────────────────── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 24px 0;
+    }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; }
+    .tag {
+      font-size: .72rem;
+      font-weight: 500;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      color: var(--ink-3);
+    }
+
+    .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 24px;
+      gap: 14px;
+      color: var(--ink-3);
+      font-size: .9rem;
+    }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── NOTIFICATION TOAST ─────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--ink);
+      color: var(--paper);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: .85rem;
+      font-weight: 500;
+      transition: transform .3s ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ─── CAMERA PERMISSION ──────────────────────────────── */
+    .perm-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 32px 20px;
+      text-align: center;
+    }
+    .perm-box .perm-icon { font-size: 3rem; }
+
+    @media (max-width: 400px) {
+      .scale-wrap { gap: 5px; }
+      .scale-btn { padding: 8px 2px; font-size: .78rem; }
+      .scale-btn .scale-emoji { font-size: 1.1rem; }
+      .metrics-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ── TOP BAR ── -->
+  <header class="topbar">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a7 7 0 0 1 7 7c0 3.5-2.5 6.5-6 7.4V20h-2v-3.6C7.5 15.5 5 12.5 5 9a7 7 0 0 1 7-7z"/>
+          <circle cx="9" cy="9" r="1.2" fill="white" stroke="none"/>
+          <circle cx="15" cy="9" r="1.2" fill="white" stroke="none"/>
+        </svg>
+      </div>
+      <span class="logo-text">MindScan AI</span>
+    </div>
+    <span class="step-pill" id="stepPill">Paso 1 / 3</span>
+  </header>
+
+  <!-- ═══════════ SCREEN 1: LANDING ═══════════ -->
+  <section class="screen active" id="screen-landing">
+    <div class="hero">
+      <div class="hero-eyebrow">Evaluación de Bienestar Mental</div>
+      <h1 class="display">Conoce cómo<br><em>te sientes</em><br>hoy.</h1>
+      <p>En 5 minutos, MindScan AI analiza tus expresiones faciales y responde preguntas sobre tu estado emocional para ofrecerte una evaluación preliminar del riesgo de depresión.</p>
+      <svg class="hero-art" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="100" cy="100" r="80" stroke="#5b5ef4" stroke-width="2"/>
+        <circle cx="100" cy="100" r="50" stroke="#5b5ef4" stroke-width="2"/>
+        <circle cx="100" cy="100" r="20" stroke="#5b5ef4" stroke-width="2"/>
+        <line x1="20" y1="100" x2="180" y2="100" stroke="#5b5ef4" stroke-width="2"/>
+        <line x1="100" y1="20" x2="100" y2="180" stroke="#5b5ef4" stroke-width="2"/>
+      </svg>
+    </div>
+
+    <div class="card">
+      <h3>Cómo funciona</h3>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card-row">
+          <div style="font-size:1.4rem;min-width:32px">📷</div>
+          <div>
+            <strong style="font-size:.9rem">Análisis facial en tiempo real</strong>
+            <p style="font-size:.83rem;margin-top:3px">La cámara captura tus expresiones durante 30 segundos para identificar emociones como tristeza, alegría, neutralidad y más.</p>
+          </div>
+        </div>
+        <div class="card-row">
+          <div style="font-size:1.4rem;min-width:32px">🧠</div>
+          <div>
+            <strong style="font-size:.9rem">Cuestionario cognitivo</strong>
+            <p style="font-size:.83rem;margin-top:3px">Responde 7 preguntas sobre energía, sueño, motivación, concentración y conexión social.</p>
+          </div>
+        </div>
+        <div class="card-row">
+          <div style="font-size:1.4rem;min-width:32px">📊</div>
+          <div>
+            <strong style="font-size:.9rem">Índice de riesgo personalizado</strong>
+            <p style="font-size:.83rem;margin-top:3px">Un algoritmo pondera ambos análisis y genera un índice con recomendaciones específicas para ti.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,#ede9fe,#f0f9ff);border-color:#c4b5fd">
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <span style="font-size:1.3rem">🔒</span>
+        <div>
+          <strong style="font-size:.9rem">Privacidad total</strong>
+          <p style="font-size:.83rem;margin-top:3px;color:var(--ink-2)">Todo el procesamiento ocurre en tu dispositivo. Ninguna imagen ni dato se envía a servidores. No requiere cuenta.</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-primary btn-lg" id="btnStart">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Comenzar evaluación
+      </button>
+      <p style="font-size:.75rem;text-align:center;color:var(--ink-3)">No reemplaza evaluación médica profesional</p>
+    </div>
+  </section>
+
+  <!-- ═══════════ SCREEN 2: CAMERA ═══════════ -->
+  <section class="screen" id="screen-camera">
+    <div style="padding:28px 0 20px">
+      <span class="tag">Paso 1 de 3</span>
+      <h2 style="margin-top:12px">Análisis facial</h2>
+      <p style="font-size:.88rem">Mantén tu rostro dentro del encuadre. El análisis dura <strong>30 segundos</strong>.</p>
+    </div>
+
+    <div id="camLoadingState" class="card">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <span id="loadingMsg">Cargando modelos de IA…</span>
+      </div>
+    </div>
+
+    <div id="camReadyState" style="display:none">
+      <div class="cam-wrap">
+        <video id="videoEl" autoplay muted playsinline></video>
+        <canvas id="overlayCanvas"></canvas>
+        <div class="cam-badge mono" id="camBadge">Esperando cámara…</div>
+        <div class="cam-rec" id="camRec">
+          <span class="dot"></span> ANALIZANDO
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Emociones detectadas</h3>
+        <div class="emo-grid" id="emoGrid">
+          <!-- populated by JS -->
+        </div>
+        <div class="timeline-wrap">
+          <canvas id="timelineCanvas"></canvas>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-outline" id="btnRestart" style="flex:1">Reintentar</button>
+        <button class="btn btn-primary" id="btnCamNext" style="flex:1" disabled>
+          Continuar →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ SCREEN 3: QUESTIONNAIRE ═══════════ -->
+  <section class="screen" id="screen-questions">
+    <div style="padding:28px 0 20px">
+      <span class="tag">Paso 2 de 3</span>
+      <h2 style="margin-top:12px">Evaluación cognitiva</h2>
+      <p style="font-size:.88rem">Responde con honestidad. No hay respuestas correctas o incorrectas.</p>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="qProgress" style="width:0%"></div>
+    </div>
+
+    <div id="questionContainer">
+      <!-- rendered by JS -->
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-outline" id="btnQPrev" style="flex:1;display:none">← Atrás</button>
+      <button class="btn btn-primary" id="btnQNext" style="flex:1" disabled>Siguiente →</button>
+    </div>
+  </section>
+
+  <!-- ═══════════ SCREEN 4: RESULTS ═══════════ -->
+  <section class="screen" id="screen-results">
+    <div style="padding:28px 0 20px">
+      <span class="tag">Paso 3 de 3</span>
+      <h2 style="margin-top:12px">Tu evaluación</h2>
+      <p style="font-size:.88rem">Basada en el análisis facial y tu cuestionario.</p>
+    </div>
+
+    <div class="card" style="text-align:center">
+      <div class="gauge-wrap">
+        <canvas id="gaugeCanvas" width="260" height="140"></canvas>
+        <div class="gauge-score mono" id="gaugeScore">—</div>
+        <div class="gauge-label">índice de riesgo</div>
+      </div>
+      <div style="margin-top:8px" id="riskBadgeWrap"></div>
+    </div>
+
+    <div class="card">
+      <h3>Desglose del análisis</h3>
+      <div class="metrics-grid" id="metricsGrid">
+        <!-- populated by JS -->
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Distribución emocional</h3>
+      <div class="emo-grid" id="resultEmoGrid">
+        <!-- populated by JS -->
+      </div>
+    </div>
+
+    <div class="card" id="recommendationsCard">
+      <h3>Recomendaciones para ti</h3>
+      <ul class="rec-list" id="recList"></ul>
+    </div>
+
+    <div class="disclaimer">
+      ⚠️ <strong>Aviso importante:</strong> Esta evaluación es una herramienta de tamizaje preliminar con fines educativos e informativos. No constituye diagnóstico médico ni reemplaza la consulta con un profesional de salud mental. Si experimentas síntomas persistentes, consulta a un especialista.
+    </div>
+
+    <button class="btn btn-outline btn-lg" id="btnRedo" style="margin-top:16px">
+      Realizar nueva evaluación
+    </button>
+  </section>
+
+</div><!-- /shell -->
+
+<div id="toast"></div>
+
+<script>
+/* ────────────────────────────────────────────────
+   QUESTIONS DATA
+──────────────────────────────────────────────── */
+const QUESTIONS = [
+  {
+    id: 'energy',
+    text: '¿Cómo describirías tu nivel de energía en los últimos 7 días?',
+    sub: 'Considera tanto energía física como mental.',
+    type: 'scale',
+    options: [
+      { val: 0, emoji: '😴', label: 'Agotado' },
+      { val: 1, emoji: '😔', label: 'Bajo' },
+      { val: 2, emoji: '😐', label: 'Regular' },
+      { val: 3, emoji: '🙂', label: 'Bien' },
+      { val: 4, emoji: '⚡', label: 'Muy bien' },
+    ]
+  },
+  {
+    id: 'sleep',
+    text: '¿Cómo ha sido la calidad de tu sueño últimamente?',
+    sub: 'Incluye si tienes dificultad para dormir o duermes demasiado.',
+    type: 'scale',
+    options: [
+      { val: 0, emoji: '🌑', label: 'Muy mal' },
+      { val: 1, emoji: '🌒', label: 'Mal' },
+      { val: 2, emoji: '🌓', label: 'Regular' },
+      { val: 3, emoji: '🌔', label: 'Bien' },
+      { val: 4, emoji: '🌕', label: 'Excelente' },
+    ]
+  },
+  {
+    id: 'motivation',
+    text: '¿Con qué frecuencia te sientes motivado para hacer cosas que antes disfrutabas?',
+    sub: 'Hobbies, socializar, actividades cotidianas.',
+    type: 'scale',
+    options: [
+      { val: 0, emoji: '❌', label: 'Nunca' },
+      { val: 1, emoji: '😶', label: 'Rara vez' },
+      { val: 2, emoji: '🔄', label: 'A veces' },
+      { val: 3, emoji: '✅', label: 'Seguido' },
+      { val: 4, emoji: '🌟', label: 'Siempre' },
+    ]
+  },
+  {
+    id: 'concentration',
+    text: '¿Qué tan fácil te resulta concentrarte en tareas del día a día?',
+    sub: 'Trabajo, estudio, lectura, conversaciones.',
+    type: 'scale',
+    options: [
+      { val: 0, emoji: '🌀', label: 'Muy difícil' },
+      { val: 1, emoji: '😵', label: 'Difícil' },
+      { val: 2, emoji: '😑', label: 'Regular' },
+      { val: 3, emoji: '🎯', label: 'Fácil' },
+      { val: 4, emoji: '🔭', label: 'Muy fácil' },
+    ]
+  },
+  {
+    id: 'social',
+    text: '¿Cómo te has sentido respecto a tu conexión con otras personas?',
+    sub: 'Amigos, familia, compañeros.',
+    type: 'scale',
+    options: [
+      { val: 0, emoji: '🏝️', label: 'Muy solo' },
+      { val: 1, emoji: '😞', label: 'Solo' },
+      { val: 2, emoji: '🤝', label: 'Neutral' },
+      { val: 3, emoji: '👥', label: 'Conectado' },
+      { val: 4, emoji: '💛', label: 'Muy conectado' },
+    ]
+  },
+  {
+    id: 'thoughts',
+    text: '¿Has tenido pensamientos negativos o pesimistas frecuentes?',
+    sub: 'Sobre ti mismo, el futuro, o situaciones cotidianas.',
+    type: 'scale',
+    options: [
+      { val: 0, emoji: '🌧️', label: 'Constantemente' },
+      { val: 1, emoji: '☁️', label: 'Seguido' },
+      { val: 2, emoji: '⛅', label: 'A veces' },
+      { val: 3, emoji: '🌤️', label: 'Poco' },
+      { val: 4, emoji: '☀️', label: 'Casi nunca' },
+    ]
+  },
+  {
+    id: 'selfcare',
+    text: '¿Cómo calificarías tu autocuidado reciente?',
+    sub: 'Alimentación, higiene, ejercicio, descanso.',
+    type: 'scale',
+    options: [
+      { val: 0, emoji: '🪫', label: 'Muy mal' },
+      { val: 1, emoji: '📉', label: 'Mal' },
+      { val: 2, emoji: '😐', label: 'Regular' },
+      { val: 3, emoji: '📈', label: 'Bien' },
+      { val: 4, emoji: '💪', label: 'Excelente' },
+    ]
+  },
+];
+
+/* ────────────────────────────────────────────────
+   EMOTION COLORS
+──────────────────────────────────────────────── */
+const EMO_META = {
+  happy:     { label: 'Alegría',     color: '#f59e0b' },
+  sad:       { label: 'Tristeza',    color: '#6366f1' },
+  neutral:   { label: 'Neutralidad', color: '#94a3b8' },
+  angry:     { label: 'Enojo',       color: '#ef4444' },
+  fearful:   { label: 'Miedo',       color: '#8b5cf6' },
+  disgusted: { label: 'Desagrado',   color: '#84cc16' },
+  surprised: { label: 'Sorpresa',    color: '#06b6d4' },
+};
+
+/* ────────────────────────────────────────────────
+   STATE
+──────────────────────────────────────────────── */
+const state = {
+  currentScreen: 'landing',
+  modelsLoaded: false,
+  stream: null,
+  camInterval: null,
+  analysisStarted: false,
+  analysisComplete: false,
+  analysisTimer: null,
+  analysisSeconds: 0,
+  ANALYSIS_DURATION: 30,
+  emotionAccumulator: { happy:0, sad:0, neutral:0, angry:0, fearful:0, disgusted:0, surprised:0 },
+  emotionFrames: 0,
+  emotionHistory: [],   // [{t, dominant}]
+  answers: {},
+  currentQ: 0,
+};
+
+/* ────────────────────────────────────────────────
+   UTILITIES
+──────────────────────────────────────────────── */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  state.currentScreen = id;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showToast(msg, dur = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+function setPill(txt) {
+  const p = document.getElementById('stepPill');
+  if (txt) { p.textContent = txt; p.classList.add('visible'); }
+  else { p.classList.remove('visible'); }
+}
+
+/* ────────────────────────────────────────────────
+   LANDING
+──────────────────────────────────────────────── */
+document.getElementById('btnStart').addEventListener('click', () => {
+  setPill('Paso 1 / 3');
+  showScreen('camera');
+  initCamera();
+});
+
+/* ────────────────────────────────────────────────
+   CAMERA + FACE-API
+──────────────────────────────────────────────── */
+const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+
+async function loadModels() {
+  const msg = document.getElementById('loadingMsg');
+  msg.textContent = 'Descargando modelos de IA…';
+  try {
+    await Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+      faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
+    ]);
+    state.modelsLoaded = true;
+    msg.textContent = 'Solicitando acceso a la cámara…';
+    return true;
+  } catch(e) {
+    console.error(e);
+    // try alternative CDN
+    try {
+      const ALT = 'https://justadudewhohacks.github.io/face-api.js/models/';
+      await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(ALT),
+        faceapi.nets.faceExpressionNet.loadFromUri(ALT),
+      ]);
+      state.modelsLoaded = true;
+      msg.textContent = 'Solicitando acceso a la cámara…';
+      return true;
+    } catch(e2) {
+      return false;
+    }
+  }
+}
+
+async function initCamera() {
+  document.getElementById('camLoadingState').style.display = '';
+  document.getElementById('camReadyState').style.display = 'none';
+
+  const loaded = await loadModels();
+  if (!loaded) {
+    document.getElementById('loadingMsg').textContent = '⚠️ Error cargando modelos. Revisa tu conexión.';
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+    state.stream = stream;
+    const video = document.getElementById('videoEl');
+    video.srcObject = stream;
+    await video.play();
+
+    document.getElementById('camLoadingState').style.display = 'none';
+    document.getElementById('camReadyState').style.display = '';
+
+    buildEmoGrid();
+    startAnalysis();
+  } catch(err) {
+    document.getElementById('loadingMsg').textContent = '📷 Sin acceso a la cámara. Verifica los permisos del navegador.';
+  }
+}
+
+function buildEmoGrid() {
+  const grid = document.getElementById('emoGrid');
+  grid.innerHTML = '';
+  Object.entries(EMO_META).forEach(([key, meta]) => {
+    grid.innerHTML += `
+      <div class="emo-row" id="emorow-${key}">
+        <div class="emo-label"><span>${meta.label}</span><span id="emopct-${key}" class="mono">0%</span></div>
+        <div class="emo-bar-track"><div class="emo-bar-fill" id="emobar-${key}" style="width:0%;background:${meta.color}"></div></div>
+      </div>`;
+  });
+}
+
+function startAnalysis() {
+  state.analysisStarted = true;
+  state.analysisComplete = false;
+  state.emotionFrames = 0;
+  state.emotionAccumulator = { happy:0,sad:0,neutral:0,angry:0,fearful:0,disgusted:0,surprised:0 };
+  state.emotionHistory = [];
+  state.analysisSeconds = 0;
+
+  document.getElementById('camRec').classList.add('live');
+  document.getElementById('btnCamNext').disabled = true;
+
+  // tick every second
+  state.analysisTimer = setInterval(() => {
+    state.analysisSeconds++;
+    const rem = state.ANALYSIS_DURATION - state.analysisSeconds;
+    document.getElementById('camBadge').textContent = `⏱ ${rem}s restantes`;
+    if (state.analysisSeconds >= state.ANALYSIS_DURATION) {
+      finishAnalysis();
+    }
+  }, 1000);
+
+  // detect every 400ms
+  state.camInterval = setInterval(() => detectFrame(), 400);
+}
+
+async function detectFrame() {
+  if (!state.analysisStarted || state.analysisComplete) return;
+  const video = document.getElementById('videoEl');
+  const canvas = document.getElementById('overlayCanvas');
+  if (video.readyState < 2) return;
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  try {
+    const detection = await faceapi
+      .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 }))
+      .withFaceExpressions();
+
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (detection) {
+      const { box } = detection.detection;
+      // flip box for mirror
+      const flippedX = canvas.width - box.x - box.width;
+
+      ctx.strokeStyle = '#5b5ef4';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(flippedX, box.y, box.width, box.height);
+
+      // corners
+      const cs = 14, lw = 3;
+      ctx.lineWidth = lw;
+      [
+        [flippedX, box.y], [flippedX+box.width-cs, box.y],
+        [flippedX, box.y+box.height-cs], [flippedX+box.width-cs, box.y+box.height-cs]
+      ].forEach(([cx,cy]) => {
+        ctx.beginPath(); ctx.moveTo(cx,cy+cs); ctx.lineTo(cx,cy); ctx.lineTo(cx+cs,cy); ctx.stroke();
+      });
+
+      const expr = detection.expressions;
+      state.emotionFrames++;
+      Object.keys(state.emotionAccumulator).forEach(k => {
+        state.emotionAccumulator[k] += (expr[k] || 0);
+      });
+
+      // dominant
+      const dom = Object.keys(expr).reduce((a,b) => expr[a]>expr[b]?a:b);
+      state.emotionHistory.push({ t: state.analysisSeconds, dom });
+
+      updateEmoBars(expr);
+      updateTimeline();
+    }
+  } catch(e) { /* silent */ }
+}
+
+function updateEmoBars(expr) {
+  Object.keys(EMO_META).forEach(k => {
+    const pct = Math.round((expr[k]||0)*100);
+    const bar = document.getElementById('emobar-'+k);
+    const pctEl = document.getElementById('emopct-'+k);
+    if(bar) bar.style.width = pct+'%';
+    if(pctEl) pctEl.textContent = pct+'%';
+  });
+}
+
+function updateTimeline() {
+  const canvas = document.getElementById('timelineCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.clientWidth - 16;
+  const H = canvas.parentElement.clientHeight - 16;
+  canvas.width = W; canvas.height = H;
+  ctx.clearRect(0, 0, W, H);
+
+  if(state.emotionHistory.length < 2) return;
+  const total = state.ANALYSIS_DURATION;
+  state.emotionHistory.forEach((pt, i) => {
+    const x = (pt.t / total) * W;
+    const meta = EMO_META[pt.dom] || { color: '#94a3b8' };
+    ctx.fillStyle = meta.color + 'cc';
+    ctx.beginPath();
+    ctx.arc(x, H/2, 4, 0, Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function finishAnalysis() {
+  clearInterval(state.analysisTimer);
+  clearInterval(state.camInterval);
+  state.analysisComplete = true;
+  state.analysisStarted = false;
+  document.getElementById('camRec').classList.remove('live');
+  document.getElementById('camBadge').textContent = '✓ Análisis completo';
+  document.getElementById('btnCamNext').disabled = false;
+  showToast('✓ Análisis facial completado');
+}
+
+document.getElementById('btnRestart').addEventListener('click', () => {
+  if(state.analysisTimer) clearInterval(state.analysisTimer);
+  if(state.camInterval) clearInterval(state.camInterval);
+  buildEmoGrid();
+  startAnalysis();
+});
+
+document.getElementById('btnCamNext').addEventListener('click', () => {
+  setPill('Paso 2 / 3');
+  showScreen('questions');
+  renderQuestion(0);
+});
+
+/* ────────────────────────────────────────────────
+   QUESTIONNAIRE
+──────────────────────────────────────────────── */
+function renderQuestion(idx) {
+  state.currentQ = idx;
+  const q = QUESTIONS[idx];
+  const total = QUESTIONS.length;
+  document.getElementById('qProgress').style.width = (idx/total*100)+'%';
+
+  document.getElementById('btnQPrev').style.display = idx > 0 ? '' : 'none';
+  document.getElementById('btnQNext').disabled = !(q.id in state.answers);
+  document.getElementById('btnQNext').textContent = idx < total-1 ? 'Siguiente →' : 'Ver resultados →';
+
+  const container = document.getElementById('questionContainer');
+  container.innerHTML = `
+    <div class="card q-block">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span class="tag">${idx+1} / ${total}</span>
+      </div>
+      <div class="q-text">${q.text}</div>
+      <div class="q-sub">${q.sub}</div>
+      <div class="scale-wrap">
+        ${q.options.map(o => `
+          <button class="scale-btn${state.answers[q.id]===o.val?' selected':''}"
+                  data-val="${o.val}" data-qid="${q.id}">
+            <span class="scale-emoji">${o.emoji}</span>
+            <span style="font-size:.7rem;text-align:center;line-height:1.2">${o.label}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>`;
+
+  container.querySelectorAll('.scale-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = parseInt(btn.dataset.val);
+      const qid = btn.dataset.qid;
+      state.answers[qid] = val;
+      container.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById('btnQNext').disabled = false;
+    });
+  });
+}
+
+document.getElementById('btnQNext').addEventListener('click', () => {
+  if(state.currentQ < QUESTIONS.length - 1) {
+    renderQuestion(state.currentQ + 1);
+  } else {
+    document.getElementById('qProgress').style.width = '100%';
+    setPill('Paso 3 / 3');
+    showScreen('results');
+    buildResults();
+  }
+});
+
+document.getElementById('btnQPrev').addEventListener('click', () => {
+  if(state.currentQ > 0) renderQuestion(state.currentQ - 1);
+});
+
+/* ────────────────────────────────────────────────
+   RESULTS
+──────────────────────────────────────────────── */
+function computeScores() {
+  // Facial score (0–100), negatives weighted high
+  let facialScore = 0;
+  if(state.emotionFrames > 0) {
+    const avg = {};
+    Object.keys(state.emotionAccumulator).forEach(k => {
+      avg[k] = state.emotionAccumulator[k] / state.emotionFrames;
+    });
+    // negative emotions increase risk
+    const negativeScore = (avg.sad*1.0 + avg.angry*0.8 + avg.fearful*0.7 + avg.disgusted*0.5) * 100;
+    const positiveScore = (avg.happy*1.0 + avg.surprised*0.3) * 100;
+    const neutralScore  = avg.neutral * 50;
+    facialScore = Math.min(100, Math.max(0, negativeScore * 1.2 - positiveScore * 0.6 + neutralScore * 0.3));
+  }
+
+  // Questionnaire score (0–100)
+  const maxQScore = QUESTIONS.length * 4;
+  const rawQ = Object.values(state.answers).reduce((a,b) => a+b, 0);
+  // higher score = better wellbeing = lower risk
+  const qScore = 100 - (rawQ / maxQScore) * 100;
+
+  // Weighted combination
+  const hasCamera = state.emotionFrames > 3;
+  let total;
+  if(hasCamera) {
+    total = facialScore * 0.4 + qScore * 0.6;
+  } else {
+    total = qScore;
+  }
+  total = Math.round(total);
+
+  let level, label;
+  if(total < 34)       { level = 'low';    label = 'Bajo'; }
+  else if(total < 60)  { level = 'medium'; label = 'Moderado'; }
+  else                 { level = 'high';   label = 'Alto'; }
+
+  return { total, facialScore: Math.round(facialScore), qScore: Math.round(qScore), level, label, hasCamera };
+}
+
+function buildResults() {
+  const scores = computeScores();
+
+  // Gauge
+  drawGauge(scores.total);
+  document.getElementById('gaugeScore').textContent = scores.total;
+
+  // Badge
+  const icons = { low: '🟢', medium: '🟡', high: '🔴' };
+  document.getElementById('riskBadgeWrap').innerHTML =
+    `<span class="risk-badge ${scores.level}">${icons[scores.level]} Riesgo ${scores.label}</span>`;
+
+  // Metrics
+  const avgEmo = getAvgEmotions();
+  const dominant = getDominantEmo();
+  document.getElementById('metricsGrid').innerHTML = `
+    <div class="metric-card">
+      <div class="m-label">Score facial</div>
+      <div class="m-val mono">${scores.hasCamera ? scores.facialScore : '—'}</div>
+    </div>
+    <div class="metric-card">
+      <div class="m-label">Score cognitivo</div>
+      <div class="m-val mono">${scores.qScore}</div>
+    </div>
+    <div class="metric-card">
+      <div class="m-label">Emoción principal</div>
+      <div class="m-val" style="font-size:1.1rem">${scores.hasCamera ? (EMO_META[dominant]?.label || dominant) : '—'}</div>
+    </div>
+    <div class="metric-card">
+      <div class="m-label">Respuestas</div>
+      <div class="m-val mono">${Object.keys(state.answers).length}/${QUESTIONS.length}</div>
+    </div>`;
+
+  // Emotion grid in results
+  const resGrid = document.getElementById('resultEmoGrid');
+  resGrid.innerHTML = '';
+  Object.entries(EMO_META).forEach(([key, meta]) => {
+    const pct = scores.hasCamera ? Math.round((avgEmo[key]||0)*100) : 0;
+    resGrid.innerHTML += `
+      <div class="emo-row">
+        <div class="emo-label"><span>${meta.label}</span><span class="mono">${pct}%</span></div>
+        <div class="emo-bar-track"><div class="emo-bar-fill" style="width:${pct}%;background:${meta.color}"></div></div>
+      </div>`;
+  });
+
+  // Recommendations
+  const recs = getRecommendations(scores);
+  const recList = document.getElementById('recList');
+  recList.innerHTML = recs.map(r => `<li><span class="rec-icon">${r.icon}</span><span>${r.text}</span></li>`).join('');
+}
+
+function getAvgEmotions() {
+  const avg = {};
+  if(state.emotionFrames === 0) { Object.keys(EMO_META).forEach(k => avg[k]=0); return avg; }
+  Object.keys(state.emotionAccumulator).forEach(k => {
+    avg[k] = state.emotionAccumulator[k] / state.emotionFrames;
+  });
+  return avg;
+}
+
+function getDominantEmo() {
+  if(!state.emotionHistory.length) return 'neutral';
+  const counts = {};
+  state.emotionHistory.forEach(pt => { counts[pt.dom] = (counts[pt.dom]||0)+1; });
+  return Object.keys(counts).reduce((a,b) => counts[a]>counts[b]?a:b);
+}
+
+function getRecommendations(scores) {
+  const recs = [];
+  const ans = state.answers;
+
+  if((ans.sleep||4) <= 1) recs.push({ icon: '🌙', text: 'Tu calidad de sueño parece comprometida. Intenta mantener un horario fijo para dormir y despertarte, evita pantallas 1 hora antes de dormir y reduce la cafeína por la tarde.' });
+  if((ans.energy||4) <= 1) recs.push({ icon: '🏃', text: 'Niveles de energía bajos detectados. Incluso 20 minutos de caminata diaria pueden marcar una diferencia notable en cómo te sientes a lo largo del día.' });
+  if((ans.social||4) <= 1) recs.push({ icon: '👥', text: 'La sensación de aislamiento puede amplificar otros síntomas. Considera retomar contacto con alguien de confianza, aunque sea un mensaje breve.' });
+  if((ans.motivation||4) <= 1) recs.push({ icon: '🎯', text: 'La pérdida de motivación es una señal importante. Comienza con metas pequeñas y concretas: una tarea al día para recuperar el sentido de logro.' });
+  if((ans.thoughts||4) <= 1) recs.push({ icon: '📓', text: 'Los patrones de pensamiento negativo frecuentes merecen atención. Llevar un diario breve donde registres también lo positivo del día puede ayudar a reequilibrar tu perspectiva.' });
+  if((ans.concentration||4) <= 1) recs.push({ icon: '🧘', text: 'Dificultades de concentración pueden indicar sobrecarga mental. Técnicas como Pomodoro (25 min de trabajo + 5 de descanso) pueden mejorar tu foco sin forzarte.' });
+
+  if(scores.level === 'high') {
+    recs.unshift({ icon: '💬', text: 'Los resultados sugieren un nivel de riesgo elevado. Te recomendamos hablar con un profesional de salud mental. Buscar ayuda es un acto de valentía, no de debilidad.' });
+  } else if(scores.level === 'medium') {
+    recs.push({ icon: '🌱', text: 'El nivel moderado indica que hay aspectos a cuidar. Pequeños cambios en rutinas pueden tener un gran impacto. Si los síntomas persisten más de 2 semanas, considera consultar a un profesional.' });
+  } else {
+    recs.push({ icon: '✨', text: 'Tu estado emocional se muestra estable. Sigue cuidando los hábitos saludables: sueño regular, actividad física, conexiones sociales y tiempo para actividades que disfrutes.' });
+  }
+
+  if(recs.length === 0) recs.push({ icon: '🌿', text: 'Mantén hábitos de autocuidado: dormir 7–9 horas, moverse diariamente, conectar con personas que te importen y reservar tiempo para lo que te da alegría.' });
+
+  return recs.slice(0, 5);
+}
+
+function drawGauge(value) {
+  const canvas = document.getElementById('gaugeCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const cx = W/2, cy = H - 20;
+  const r = Math.min(W/2 - 20, H - 30);
+  const startAngle = Math.PI;
+  const endAngle = 2 * Math.PI;
+
+  // bg arc
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, startAngle, endAngle);
+  ctx.strokeStyle = '#e4e3df';
+  ctx.lineWidth = 16;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // color arc
+  const pct = Math.min(value, 100) / 100;
+  const sweepEnd = startAngle + pct * Math.PI;
+
+  let color;
+  if(value < 34) color = '#22c55e';
+  else if(value < 60) color = '#f59e0b';
+  else color = '#ef4444';
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, startAngle, sweepEnd);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 16;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // zone labels
+  ctx.font = '11px Inter, sans-serif';
+  ctx.fillStyle = '#6b7080';
+  ctx.textAlign = 'left';
+  ctx.fillText('0', cx - r - 4, cy + 14);
+  ctx.textAlign = 'right';
+  ctx.fillText('100', cx + r + 4, cy + 14);
+}
+
+/* ────────────────────────────────────────────────
+   RESTART
+──────────────────────────────────────────────── */
+document.getElementById('btnRedo').addEventListener('click', () => {
+  // cleanup
+  if(state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
+  if(state.analysisTimer) clearInterval(state.analysisTimer);
+  if(state.camInterval) clearInterval(state.camInterval);
+
+  state.answers = {};
+  state.emotionAccumulator = { happy:0,sad:0,neutral:0,angry:0,fearful:0,disgusted:0,surprised:0 };
+  state.emotionFrames = 0;
+  state.emotionHistory = [];
+  state.analysisComplete = false;
+  state.analysisStarted = false;
+  state.currentQ = 0;
+
+  setPill(null);
+  showScreen('landing');
+});
+
+/* ────────────────────────────────────────────────
+   CLEANUP on leave
+──────────────────────────────────────────────── */
+window.addEventListener('beforeunload', () => {
+  if(state.stream) state.stream.getTracks().forEach(t => t.stop());
+});
+</script>
+</body>
+</html>
